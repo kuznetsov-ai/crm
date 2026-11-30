@@ -3,7 +3,9 @@ version: '3.9'
 # Studio CRM stack.
 # Only the public nginx port is bound to the host (default :3500).
 # Postgres + Redis + backend stay on the internal docker network.
-# To run alongside other compose stacks, use `docker compose -p studio-crm up -d`.
+# Project name is pinned to `crm` (live stack on silver); deploys must not use another -p.
+
+name: crm
 
 services:
   db:

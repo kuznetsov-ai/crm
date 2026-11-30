@@ -41,7 +41,7 @@ jobs:
         run: |
           ssh crm-deploy@89.167.108.210 '
             cd /opt/crm &&
-            sudo /usr/bin/docker compose --project-directory /opt/crm -p studio-crm up -d --build
+            sudo /usr/bin/docker compose --project-directory /opt/crm -p crm up -d --build
           '
 
       - name: Smoke test

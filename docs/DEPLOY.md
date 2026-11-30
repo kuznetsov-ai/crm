@@ -10,7 +10,7 @@
 | Postgres 16 | Silver | internal docker network |
 | Redis 7 | Silver | internal docker network |
 
-Server: `89.167.108.210`. Caddy + docker run alongside other unrelated stacks (idev-crm on `:3300`, sentinel on `:3400`, etc.) — Studio CRM uses its own docker compose project name (`-p studio-crm`) and a unique host port.
+Server: `89.167.108.210`. Caddy + docker run alongside other unrelated stacks (idev-crm on `:3300`, sentinel on `:3400`, etc.) — Studio CRM uses its own docker compose project name (`-p crm`) and a unique host port.
 
 ## DNS
 
@@ -58,7 +58,7 @@ volumes:
   media_data  # mounted into both backend and nginx for /media/
 ```
 
-Project name is fixed to `studio-crm` via `-p studio-crm` to avoid clashes with other compose stacks on the same host.
+Project name is fixed to `crm` (also pinned via `name: crm` in docker-compose.yml) via `-p crm` to avoid clashes with other compose stacks on the same host.
 
 ## First-time bootstrap
 
@@ -130,7 +130,7 @@ systemctl reload caddy
 
 # 7. First build & start
 cd /opt/crm
-sudo -u crm-deploy docker compose -p studio-crm up -d --build
+sudo -u crm-deploy docker compose -p crm up -d --build
 ```
 
 Wait ~30 s, then `curl http://localhost:3500/` should return 200, and `https://crm.ekuznetsov.dev/` should return 200 once Caddy finishes the ACME flow.
@@ -161,7 +161,7 @@ Workflow steps:
    - `.git`, `.github`, `.env` — server-only state
    - `node_modules`, `**/__pycache__`, `**/.venv`
    - `frontend/dist`, `backend/media`
-4. `ssh crm-deploy@…` runs `sudo /usr/bin/docker compose --project-directory /opt/crm -p studio-crm up -d --build`
+4. `ssh crm-deploy@…` runs `sudo /usr/bin/docker compose --project-directory /opt/crm -p crm up -d --build`
 5. Smoke-test `curl https://crm.ekuznetsov.dev/`, retry up to 5× with 5 s gaps
 
 A successful deploy takes **~40 seconds** on a warm cache (~2 minutes for a cold rebuild of the frontend image).
@@ -172,8 +172,8 @@ A successful deploy takes **~40 seconds** on a warm cache (~2 minutes for a cold
 ssh root@89.167.108.210
 cd /opt/crm
 sudo -u crm-deploy git pull origin main
-sudo -u crm-deploy docker compose -p studio-crm up -d --build
-docker compose -p studio-crm ps
+sudo -u crm-deploy docker compose -p crm up -d --build
+docker compose -p crm ps
 ```
 
 ## env-var changes
@@ -181,15 +181,15 @@ docker compose -p studio-crm ps
 Editing `/opt/crm/.env` requires **`up -d --force-recreate backend`**, not just `restart`. `env_file` is read at container creation time, so a plain restart re-uses the old environment.
 
 ```bash
-sudo -u crm-deploy docker compose --project-directory /opt/crm -p studio-crm up -d --force-recreate backend
+sudo -u crm-deploy docker compose --project-directory /opt/crm -p crm up -d --force-recreate backend
 ```
 
 ## Logs
 
 ```bash
-docker logs studio-crm-backend-1 -f
-docker logs studio-crm-nginx-1 -f
-docker logs studio-crm-db-1 -f
+docker logs crm-backend-1 -f
+docker logs crm-nginx-1 -f
+docker logs crm-db-1 -f
 ```
 
 Caddy: `journalctl -u caddy -f`.
@@ -208,20 +208,20 @@ curl -X POST https://crm.ekuznetsov.dev/api/demo/reset
 Or directly inside the backend container:
 
 ```bash
-docker exec studio-crm-backend-1 python manage.py flush --no-input
-docker exec studio-crm-backend-1 python manage.py seed_demo --force
+docker exec crm-backend-1 python manage.py flush --no-input
+docker exec crm-backend-1 python manage.py seed_demo --force
 ```
 
 ## Backups
 
-The demo database is intentionally ephemeral — anyone can wipe it via the Reset button. There is no backup. If you want persistence, attach an external Postgres backup tool (e.g. `pgbackrest`) to the `studio-crm-db-1` volume.
+The demo database is intentionally ephemeral — anyone can wipe it via the Reset button. There is no backup. If you want persistence, attach an external Postgres backup tool (e.g. `pgbackrest`) to the `crm-db-1` volume.
 
 ## Updating dependencies
 
 Backend:
 
 ```bash
-docker exec studio-crm-backend-1 pip list --outdated
+docker exec crm-backend-1 pip list --outdated
 # Then update backend/requirements.txt and push to main → CI rebuilds the image
 ```
 
@@ -238,7 +238,7 @@ npm update
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| 502 Bad Gateway from `/api/*` | Backend container restarting | `docker logs studio-crm-backend-1 -f` — usually a `migrate` or `seed_demo` error |
+| 502 Bad Gateway from `/api/*` | Backend container restarting | `docker logs crm-backend-1 -f` — usually a `migrate` or `seed_demo` error |
 | Caddy TLS error | DNS not yet propagated, or Cloudflare proxy enabled | Verify `dig crm.ekuznetsov.dev +short` returns 89.167.108.210, set Cloudflare A record `proxied=false` |
 | `Bind for 0.0.0.0:6379 failed: port is already allocated` | Some other compose stack exposes Redis on the host | We don't expose Redis — make sure your `docker-compose.yml` matches `main` |
 | `set times: Operation not permitted` during rsync | `/opt/crm` was chowned to `crm:crm` instead of `crm-deploy:crm` | `chown -R crm-deploy:crm /opt/crm && find /opt/crm -type d -exec chmod g+s {} \;` |
@@ -249,7 +249,7 @@ npm update
 ```bash
 ssh root@89.167.108.210
 cd /opt/crm
-sudo -u crm-deploy docker compose -p studio-crm down -v   # -v wipes volumes
+sudo -u crm-deploy docker compose -p crm down -v   # -v wipes volumes
 rm -rf /opt/crm
 userdel crm
 userdel -r crm-deploy

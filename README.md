@@ -127,10 +127,10 @@ cp backend/.env.example .env
 # adjust DB_PASSWORD, SECRET_KEY, AI keys (optional)
 
 # 2. bring up the stack
-docker compose -p studio-crm up -d --build
+docker compose -p crm up -d --build
 
 # 3. wait for migrations + seed_demo to load
-docker compose -p studio-crm logs -f backend   # look for "Listening on TCP address 0.0.0.0:8000"
+docker compose -p crm logs -f backend   # look for "Listening on TCP address 0.0.0.0:8000"
 ```
 
 Open `http://localhost:3500`. With `BYPASS_AUTH=true` you land directly on `/dashboard`.
@@ -183,7 +183,7 @@ Environment variables (in `.env`):
 
 Hosted on Silver Server (Hetzner CX22) behind Caddy. The full stack runs as `docker compose` services, fronted by Caddy on 443.
 
-**Auto-deploy on push to `main`** via GitHub Actions. Restricted SSH user `crm-deploy` rsyncs the repo, runs `docker compose -p studio-crm up -d --build`, smoke-tests `https://crm.ekuznetsov.dev/`.
+**Auto-deploy on push to `main`** via GitHub Actions. Restricted SSH user `crm-deploy` rsyncs the repo, runs `docker compose -p crm up -d --build`, smoke-tests `https://crm.ekuznetsov.dev/`.
 
 Full bootstrap, ownership model, sudoers, Caddy block, Cloudflare DNS — see [docs/DEPLOY.md](docs/DEPLOY.md).
 
