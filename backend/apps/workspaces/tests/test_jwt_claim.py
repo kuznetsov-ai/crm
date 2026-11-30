@@ -18,7 +18,8 @@ def test_access_token_embeds_workspace_slug():
     token_str = str(build_access_token(u))
     token = AccessToken(token_str)
     assert token['workspace_slug'] == 'idev'
-    assert token['user_id'] == u.id
+    # simplejwt >=5.4 stores user_id as a string (RFC 7519 sub-style claim)
+    assert str(token['user_id']) == str(u.id)
 
 
 @pytest.mark.django_db
